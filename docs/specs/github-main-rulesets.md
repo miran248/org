@@ -6,7 +6,7 @@ integration: MIR-466
 
 The consequence is that a pull request whose head is behind `main` merges green over a tree no run has seen. On an integration branch that is the normal state: every sibling merge moves the integration base, and the release PR into `main` can be several merges behind the tree GitHub will actually fast-forward onto. The check that gates the merge and the tree the merge lands on are two different commits, and nothing in the policy notices.
 
-The policy for the public repositories already lives in this repository's bootstrap root, where all fifteen public repositories are declared, imported and kept. The requirement belongs beside that policy, not in a click made against two repositories that a later `terraform apply` would quietly not reproduce.
+The policy for the public repositories already lives in this repository's bootstrap root, where all sixteen public repositories are declared and kept — fourteen through the public map and its import blocks, and `org` and `terraform-talos-modules` through their own resource blocks. The requirement belongs beside that policy, not in a click made against two repositories that a later `terraform apply` would quietly not reproduce.
 
 ## Solution
 
@@ -65,6 +65,8 @@ The resources live in the bootstrap root under `terraform/bootstrap/`, the root 
 
 The per-repository check name is carried by a new locals map in that root: repository name to required check context. The ruleset resource iterates that map and takes the repository from the existing `github_repository.public` resource for that key, so a ruleset can never name a repository the root does not own, and a repository absent from the map is unprotected by construction. Adding a repository later is one entry in that map, and its removal is the deletion of one entry — the map is the whole switch.
 
+The switch is exactly the map's keys, and the map is keyed into `github_repository.public`, which is the fourteen-repository public map. A public repository the root keeps in its own resource block — `org` and `terraform-talos-modules` today — therefore cannot join by a map entry alone: it joins after a prefactor moves that block into the map under a `moved` block, which is neither an import nor a recreate but is still work outside this slice. That is why neither is in scope here, and the rule a later reader needs is that the join rule below applies to the fourteen map-held repositories first and to a block-held one only after that prefactor.
+
 The existing `public_repos` snapshot map is not extended with a check-name field. That map exists to mirror live repository settings so that an import moves no field, and a policy field per entry would put fourteen empty lists into a snapshot whose job is to be boring.
 
 ### The scope rule
@@ -77,9 +79,9 @@ A repository joins the map when all of the following hold, and a repository that
 4. that check is the repository's merge gate, not a documentation or packaging step that its own maintainers do not wait for;
 5. every path to `main` is pull-request-shaped, so that the required check has a head to run against.
 
-The read at `2026-12-05T20:05:58Z` over all fifteen public repositories in the root leaves exactly two that satisfy it. `multica-workspace` runs `validate` on `pull_request` against `main`; `multica-sandbox` runs `ci` on every `pull_request`. `abortable` has only `push` and `release` workflows, `terra` only a release workflow, and `org`, `babel-test`, `css-blend-mode-test`, `cuttlebelle-test`, `dotfiles-macos`, `dydx-v4-test`, `envs`, `fets-response-status-repro`, `protoactor-remote-test`, `roarfest` and `text-twister` report no active workflow at all. A required context in any of those thirteen matches no check run, and a required check that never reports blocks every merge into the branch — the rule would convert a permissive repository into a frozen one.
+The read at `2026-12-05T20:05:58Z` over all sixteen public repositories in the root leaves exactly two that satisfy it. `multica-workspace` runs `validate` on `pull_request` against `main`; `multica-sandbox` runs its `ci` workflow, whose one job reports the check run `launcher`, on every `pull_request`. Three more report a check run but never on a pull-request head: `abortable` has only `push` and `release` workflows, `terra` only a release workflow, and `terraform-talos-modules` only a release workflow that runs on `push` to `main` and `workflow_dispatch`. The remaining eleven — `org`, `babel-test`, `css-blend-mode-test`, `cuttlebelle-test`, `dotfiles-macos`, `dydx-v4-test`, `envs`, `fets-response-status-repro`, `protoactor-remote-test`, `roarfest` and `text-twister` — report no active workflow at all. A required context in any of those fourteen does not report on a pull-request head, so requiring it would match nothing the merge is checked against and would block every merge into the branch — the rule would convert a permissive repository into a frozen one.
 
-`org` itself is in that group and is worth naming separately: the release pull request of this very slice targets `org`'s `main`. A ruleset there requiring a check that never runs would block the merge that is supposed to prove the slice.
+`org` itself is in that non-qualifying set and is worth naming separately: the release pull request of this very slice targets `org`'s `main`. A ruleset there requiring a check that never runs would block the merge that is supposed to prove the slice.
 
 ### The check-context trap
 
@@ -91,7 +93,7 @@ The rule follows from that: the context written into the map is copied from a ch
 
 - Integration branches (`<EPIC-KEY>`) carry no ruleset, and no ruleset covers all branches. They are the base of every spec and delivery pull request and are deleted by the Planner at acceptance; a required check or a deletion rule there would fight the lane's own lifecycle.
 - No private repository gains a ruleset, and none gains classic protection: `miran248/org-private` answers `403 "Upgrade to GitHub Pro or make this repository public to enable this feature."` on `rulesets` and on `branches/main/protection`, and the sixteen private repositories the private root owns are on the same plan.
-- No repository outside the map is touched. The other thirteen public repositories keep empty rulesets and their current merge flags.
+- No repository outside the map is touched. The other fourteen public repositories keep empty rulesets and their current merge flags.
 - No ruleset is created by hand, by script or by the GitHub UI. The apply is the only writer; anything else is drift in the next plan.
 
 ### The confirming read
@@ -137,7 +139,7 @@ Good verification asserts externally observable state: a Terraform plan and GitH
 
 - Classic branch protection as a second carrier, in any repository.
 - Rulesets on private repositories (unavailable on GitHub Free for user-owned private repositories; recorded as a limitation).
-- Rulesets on the thirteen public repositories without a pull-request check, until each one reports a check the rule can require.
+- Rulesets on the fourteen public repositories without a pull-request check, until each one reports a check the rule can require.
 - An all-branches ruleset, or any rule covering the per-epic integration branches.
 - Rules this slice does not need: required pull requests, approval counts, linear history, signed commits, force-push and deletion prevention, merge queue, deployment environments.
 - Changing merge flags, auto-merge, delete-on-merge or any other repository setting.
@@ -146,11 +148,11 @@ Good verification asserts externally observable state: a Terraform plan and GitH
 
 ## Proposed breakdown
 
-| Stage | Ticket | Delivers |
-| --- | --- | --- |
-| 1 | **Spec: the `main` rulesets in the public root** | This spec, the exact resources, the scope rule, the confirming read, the governance-spec amendment. |
-| 2 | **Terraform: the `main` rulesets in the bootstrap root** | The check-name map and the two rulesets in `terraform/bootstrap/`, and the plan that shows two creations and no repository change. |
-| 3 | **Release the `main` rulesets** | `MIR-466` merged into `main` as one squash, and the live read that confirms the requirement, the negative space and the recorded private limitation. |
+| Stage | Ticket | Assignee | Blocked by | Delivers |
+| --- | --- | --- | --- | --- |
+| 1 | **Spec: the `main` rulesets in the public root** | Planner | — | This spec, the exact resources, the scope rule, the confirming read, the governance-spec amendment. |
+| 2 | **Terraform: the `main` rulesets in the bootstrap root** | Implementer | — | The check-name map and the two rulesets in `terraform/bootstrap/`, and the plan that shows two creations and no repository change. |
+| 3 | **Release the `main` rulesets** | Release | — | `MIR-466` merged into `main` as one squash, and the live read that confirms the requirement, the negative space and the recorded private limitation. |
 
 Stage 2 is implemented in `miran248/org` on `Branch: MIR-466`; stage 3 releases the same repository on `Branch: main`. Both are published in `backlog` under MIR-466 before this approval pull request leaves `spec_progress`, and neither is created after the merge that approves it.
 
@@ -158,7 +160,7 @@ Stage 2 is implemented in `miran248/org` on `Branch: MIR-466`; stage 3 releases 
 
 - Read at `2026-12-05T19:16:34Z` (parent) and re-read at `2026-12-05T20:05:58Z` (this spec): both repositories public, `allow_auto_merge: false`, `delete_branch_on_merge: true`, `branches/main/protection` → `404 Branch not protected`, `rulesets` → `[]`.
 - Check-run evidence at `2026-12-05T20:05:58Z`: `multica-workspace` at `9b591fa` reports one check run named `validate`; `multica-sandbox` at `e0ff7fe` reports one named `launcher`. `multica-sandbox`'s workflow is named `ci` with a single job `launcher`; the check run context is the job name.
-- Workflow read over all fifteen public repositories at the same time: only `multica-workspace` (`validate.yaml`, `pull_request` on `main`) and `multica-sandbox` (`ci.yml`, `pull_request`) trigger on pull requests. `abortable` has `push` and `release` workflows; `terra` has a release workflow; the rest have none.
+- Workflow read over all sixteen public repositories at the same time: only `multica-workspace` (`validate.yaml`, `pull_request` on `main`) and `multica-sandbox` (`ci.yml`, `pull_request`) trigger on pull requests. `abortable` has `push` and `release` workflows; `terra` and `terraform-talos-modules` have only a release workflow (`terraform-talos-modules`'s runs on `push` to `main` and `workflow_dispatch`, and reports the check run `release`); the remaining eleven have no active workflow.
 - Private evidence at `2026-12-05T20:05:58Z`: `repos/miran248/org-private/rulesets` and `repos/miran248/org-private/branches/main/protection` both answer `403 "Upgrade to GitHub Pro or make this repository public to enable this feature."`
 - The provider is `integrations/github` 6.11.1 in this root; the ruleset resource and the strict required-status-checks rule are available in it. The apply runs in the existing `bootstrap` workspace, whose token is already stored.
 - This slice's own approval pull request merges into `MIR-466`, not `main`, so the rule this spec declares never stands between this spec and its approval; the release pull request into `main` is where the requirement is first exercised.
