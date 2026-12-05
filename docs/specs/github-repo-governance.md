@@ -32,7 +32,7 @@ One Terraform-owned policy covers all 32 active repos: squash-only merges with d
 18. As the account owner, I want the release to verify the policy through the GitHub API, so that the proof is the live state, not Terraform's opinion of it.
 19. As the account owner, I want the release to verify that the 12 branches are gone and the 17 open-PR heads remain, so that both halves of the cleanup are proven.
 20. As the account owner, I want the release to verify that `org-private` is private and its `private` workspace exists with the right working directory, so that the private half is actually deployed.
-21. As the account owner, I want no branch protection or rulesets, so that this slice does not depend on a GitHub paid plan.
+21. As the account owner, I want no branch protection or rulesets on the private repos, and none on a public repo that reports no pull-request check, so that this slice does not depend on a GitHub paid plan. The public repos that do report one are covered by the later `main` rulesets slice (`docs/specs/github-main-rulesets.md`), not by this one.
 22. As the account owner, I want no committed audit or cleanup tooling, so that the repository stays a policy repository.
 23. As the account owner, I want each repository to keep its own release cycle, so that this slice stays independent of the release-please work.
 24. As a reviewer, I want the proposed breakdown in the spec to match the published children exactly, so that the merge approves a set I can see.
@@ -50,7 +50,7 @@ Every one of the 32 active repos gets the same merge policy:
 - `allow_rebase_merge` false
 - `delete_branch_on_merge` true
 
-Everything else keeps its current value, that is: visibility, `allow_auto_merge`, description, homepage, topics, issues, projects and wiki. There is no branch protection and no ruleset, because the private repos are on GitHub Free. There is no new GCP project and `modules/env` is not used.
+Everything else keeps its current value, that is: visibility, `allow_auto_merge`, description, homepage, topics, issues, projects and wiki. This slice adds no branch protection and no ruleset: the private repos are on GitHub Free, where neither is available. The public repos that report a pull-request check are protected by the later `docs/specs/github-main-rulesets.md` slice, which amends the no-paid-plan decision narrowly; no public repo without such a check gains a rule here. There is no new GCP project and `modules/env` is not used.
 
 For `org` and `terraform-talos-modules` the change flips squash on, merge-commit off and delete-on-merge on, and their existing `allow_auto_merge = true` stays; their existing resource blocks remain and only these policy fields change, except one snapshot correction: `terraform/bootstrap/terraform-talos-modules.tf` still carries the old description "a collection of opinionated terraform modules for running talos on hetzner" while live (and the table below) reads "Kubernetes the hard way, automated with Terraform and Talos", so the change set corrects that description too. Without it, stage-2 apply overwrites the live description and release verification fails.
 
@@ -196,7 +196,7 @@ Good verification here asserts externally observable state: the GitHub API and a
 ## Out of Scope
 
 - The 9 forks and 3 archived repos.
-- Branch protection and rulesets (unavailable on GitHub Free for private repos).
+- Branch protection and rulesets on the private repos (unavailable on GitHub Free). This slice adds none; the public repositories are governed by the separate `main` rulesets slice in `docs/specs/github-main-rulesets.md`.
 - Release-please and per-repo release automation; that is a separate epic.
 - Settings outside the snapshot: Actions permissions, Pages, secrets, collaborators, webhooks, security features, merge queue.
 - A new GCP project, `modules/env`, or any new Terraform Cloud organization.
