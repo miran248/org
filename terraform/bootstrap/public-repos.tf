@@ -77,7 +77,7 @@ locals {
       has_wiki         = true
     }
     multica-sandbox = {
-      description      = "Per-epic sandbox environments for Multica work: one Docker Compose project per epic, a project .multica/compose.yaml with its x-msbx block, stable assigned loopback ports and msbx.test names"
+      description      = "One Docker Sandbox per run, with Pi inside: the multica-pi-sbx launcher, the pinned host-built harness image, and the specs and ADRs that record the contract."
       homepage_url     = ""
       topics           = []
       allow_auto_merge = false
@@ -86,7 +86,7 @@ locals {
       has_wiki         = false
     }
     multica-workspace = {
-      description      = "Anonymous, stateless Multica agent catalog: roles, skills, workflows and a by-name sync."
+      description      = "The one-ticket Change factory for Multica: workflow columns, agent briefs, skills, scheduled prompts and an idempotent provisioner."
       homepage_url     = ""
       topics           = []
       allow_auto_merge = false

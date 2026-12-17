@@ -70,8 +70,8 @@ These are the current values from the fresh audit. The target policy above appli
 | `dydx-v4-test` | `main` | yes | yes | yes | no | no | yes | yes | yes | — | — | — |
 | `envs` | `master` | yes | yes | yes | no | no | yes | yes | yes | — | — | ansible, dotfiles |
 | `fets-response-status-repro` | `main` | yes | yes | yes | no | no | yes | yes | yes | A repro repo for a bug report. | https://github.com/ardatan/feTS/issues/479 | — |
-| `multica-sandbox` | `main` | yes | yes | yes | no | no | yes | yes | no | Per-epic sandbox environments for Multica work: one Docker Compose project per epic, a project .multica/compose.yaml with its x-msbx block, stable assigned loopback ports and msbx.test names | — | — |
-| `multica-workspace` | `main` | yes | yes | yes | no | yes | yes | yes | yes | Anonymous, stateless Multica agent catalog: roles, skills, workflows and a by-name sync. | — | — |
+| `multica-sandbox` | `main` | yes | yes | yes | no | no | yes | yes | no | One Docker Sandbox per run, with Pi inside: the multica-pi-sbx launcher, the pinned host-built harness image, and the specs and ADRs that record the contract. | — | — |
+| `multica-workspace` | `main` | yes | yes | yes | no | yes | yes | yes | yes | The one-ticket Change factory for Multica: workflow columns, agent briefs, skills, scheduled prompts and an idempotent provisioner. | — | — |
 | `org †` | `main` | no | yes | no | yes | no | yes | no | no | manages repos and other github related stuff | — | github, terraform |
 | `protoactor-remote-test` | `main` | yes | yes | yes | no | no | yes | yes | yes | protoactor remote api playground | — | — |
 | `roarfest` | `master` | yes | yes | yes | no | no | no | yes | no | roarfest page | https://roarfest.si | — |
