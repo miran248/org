@@ -1,4 +1,4 @@
-# The 14 public repos that the bootstrap workspace adopts from GitHub.
+# The 15 public repos that the bootstrap workspace adopts from GitHub.
 # Every value below is the live snapshot recorded in
 # docs/specs/github-repo-governance.md, so importing a repo and the following
 # plan move no field except the merge policy in the resource body.
@@ -21,6 +21,15 @@ locals {
       has_issues       = true
       has_projects     = true
       has_wiki         = true
+    }
+    beltborn = {
+      description      = "Single-player 3D stylized space mining and trading game with a three-chapter campaign (Three.js, TypeScript, Vite)"
+      homepage_url     = "https://miran248.github.io/beltborn/"
+      topics           = ["game", "threejs", "typescript", "vite"]
+      allow_auto_merge = false
+      has_issues       = true
+      has_projects     = true
+      has_wiki         = false
     }
     css-blend-mode-test = {
       description      = ""
